@@ -23,8 +23,13 @@ function showLobby(){
  add('p','Scan de code, open de telefoonpagina en kies je eigen naam. Laat die pagina de hele quiz openstaan. Er verschijnen nog geen vragen.','desc');
  let info=shareQR(stage);
  add('p','Iedereen verbonden? Dan kan de spelleider de quiz starten. Je hoeft daarna niet opnieuw te scannen.','smallhint',info);
- let actions=add('div',undefined,'actions');
- btn('🎄 Iedereen klaar? Start de quiz!',startTheme,'',actions);
+ let readyText=add('p','0 / '+names.length+' telefoons aangemeld','counter');
+ let ref=cloud.db.ref('rooms/'+room+'/ready');
+ let startActions=add('div',undefined,'actions');
+ let startButton=btn('🎄 Start eerste ronde',()=>{ref.off('value',watch);startTheme()},'',startActions);
+ startButton.disabled=true;
+ const watch=snap=>{let connected=snap.val()||{};let ready=new Set(Object.values(connected).filter(x=>Number.isInteger(x.player)&&x.player>=0&&x.player<names.length).map(x=>x.player));readyText.textContent=ready.size+' / '+names.length+' telefoons aangemeld';startButton.disabled=ready.size!==names.length};
+ ref.on('value',watch,e=>{readyText.textContent='Verbinding: '+e.message});
 }
 function startTheme(){clear();scoresUI();add('div','THEMARONDE '+(theme+1)+' VAN 5','eyebrow');add('h1',themes[theme],'title');add('p','Iedereen speelt alle zes vragen tegelijk. De moeilijkheid wisselt per vraag: 1, 3 en 5 punten.','desc');let a=add('div',undefined,'actions');btn('▶ Start ronde',nextQuestion,'',a)}
 function shareQR(parent){let row=add('div',undefined,'qrrow',parent);let q=add('div',undefined,'qrbox',row);let info=add('div',undefined,'',row);let url=new URL('phone.html',location.href);url.searchParams.set('room',room);let link=add('a','Open de telefoonpagina','',info);link.href=url.href;link.target='_blank';link.rel='noopener';link.style.color='#f4cb70';add('p','Scan één keer en houd je telefoonpagina open.','smallhint',info);add('p','Kamercode: '+room,'smallhint',info);if(window.QRCode)new QRCode(q,{text:url.href,width:148,height:148});else q.textContent='QR niet beschikbaar. Gebruik de link.';return info}
